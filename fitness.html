@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Marim Fit</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0A0A0C">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0A0A0C; --s1:#141416; --s2:#1E1E22; --s3:#28282E;
+  --acc:#FF5533; --acc2:#FFD60A; --acc3:#34C759;
+  --txt:#FFFFFF; --t2:rgba(255,255,255,0.65); --t3:rgba(255,255,255,0.35);
+  --border:rgba(255,255,255,0.07); --rad:16px;
+  --glute:#FF5533; --back:#34C759; --arms:#FFD60A; --core:#AF52DE;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);}
+body{font-family:'DM Sans',sans-serif;color:var(--txt);display:flex;flex-direction:column;max-width:430px;margin:0 auto;}
+#root{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(72px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top);}
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:rgba(14,14,16,0.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:100;}
+.bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:11px 4px 10px;border:none;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.2s;}
+.bnav-ico{font-size:20px;line-height:1;transition:transform 0.2s;}
+.bnav-lbl{font-size:9px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--t3);margin-top:4px;font-family:'DM Sans',sans-serif;}
+.bnav-btn.on .bnav-lbl{color:var(--acc);}
+.bnav-btn.on .bnav-ico{transform:scale(1.1);}
+
+/* REST TIMER BAR */
+.timer-bar{position:fixed;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:200;transition:all 0.3s;transform-origin:top;}
+.timer-bar.hidden{display:none;}
+.timer-inner{background:var(--acc);display:flex;align-items:center;justify-content:space-between;padding:10px 18px;gap:12px;}
+.timer-secs{font-family:'Oswald',sans-serif;font-size:22px;font-weight:700;letter-spacing:2px;min-width:50px;}
+.timer-lbl{font-size:11px;font-weight:500;color:rgba(255,255,255,0.8);flex:1;}
+.timer-skip{background:rgba(0,0,0,0.25);border:none;color:#fff;padding:5px 14px;border-radius:20px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;cursor:pointer;}
+.timer-prog{height:3px;background:rgba(255,255,255,0.3);}
+.timer-fill{height:100%;background:#fff;transition:width 1s linear;}
+
+/* LAYOUT */
+.wrap{padding:20px 18px;}
+.page-hdr{padding:28px 18px 20px;}
+.page-title{font-family:'Oswald',sans-serif;font-size:2rem;font-weight:700;letter-spacing:0.5px;line-height:1.1;}
+.page-sub{font-size:12px;color:var(--t2);margin-top:4px;letter-spacing:0.3px;}
+.section-label{font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--t3);margin-bottom:10px;display:block;}
+.card{background:var(--s2);border-radius:var(--rad);padding:18px;margin-bottom:12px;}
+.card-sm{background:var(--s2);border-radius:12px;padding:14px;}
+.divider{height:1px;background:var(--border);margin:20px 0;}
+
+/* TODAY PAGE */
+.hero-card{background:linear-gradient(135deg,#1A1A1F 0%,#0E0E12 100%);border:1px solid var(--border);border-radius:20px;padding:22px;margin-bottom:14px;position:relative;overflow:hidden;}
+.hero-card::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:var(--acc);opacity:0.08;pointer-events:none;}
+.hero-card::after{content:'';position:absolute;bottom:-20px;left:40px;width:80px;height:80px;border-radius:50%;background:var(--acc2);opacity:0.06;pointer-events:none;}
+.hero-day-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,85,51,0.15);border:1px solid rgba(255,85,51,0.3);border-radius:20px;padding:4px 12px;font-size:10px;font-weight:600;color:var(--acc);letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;}
+.hero-wod{font-family:'Oswald',sans-serif;font-size:1.7rem;font-weight:700;line-height:1.2;margin-bottom:6px;}
+.hero-meta{font-size:12px;color:var(--t2);margin-bottom:18px;line-height:1.6;}
+.btn-primary{display:block;width:100%;padding:15px;background:var(--acc);color:#fff;border:none;border-radius:12px;font-family:'Oswald',sans-serif;font-size:16px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity 0.15s;}
+.btn-primary:active{opacity:0.85;}
+.btn-outline{display:block;width:100%;padding:13px;background:transparent;color:var(--t2);border:1px solid var(--border);border-radius:12px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;margin-top:8px;}
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-box{background:var(--s2);border-radius:12px;padding:14px 12px;text-align:center;}
+.stat-num{font-family:'Oswald',sans-serif;font-size:1.5rem;font-weight:700;color:var(--txt);line-height:1;}
+.stat-lbl{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);margin-top:5px;}
+.week-track{display:flex;gap:8px;margin-bottom:14px;}
+.week-pip{flex:1;height:5px;border-radius:3px;background:var(--s3);overflow:hidden;}
+.week-pip .fill{height:100%;border-radius:3px;background:var(--acc);transition:width 0.4s;}
+.schedule-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.schedule-row:last-child{border-bottom:none;}
+.sched-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.sched-day{font-size:12px;font-weight:600;color:var(--txt);}
+.sched-type{font-size:11px;color:var(--t3);margin-top:2px;}
+.rest-tag{background:var(--s3);color:var(--t3);font-size:9px;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:20px;text-transform:uppercase;}
+.gym-tag{font-size:9px;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:20px;text-transform:uppercase;}
+
+/* PROGRAM PAGE */
+.wk-tabs{display:flex;gap:6px;padding:0 18px 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.wk-tab{flex-shrink:0;padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:transparent;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;color:var(--t2);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.2s;white-space:nowrap;}
+.wk-tab.on{background:var(--acc);border-color:var(--acc);color:#fff;}
+.prog-card{background:var(--s2);border-radius:var(--rad);margin-bottom:10px;overflow:hidden;}
+.prog-card-hdr{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.prog-card-ico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.prog-card-ttl{font-size:13px;font-weight:700;color:var(--txt);flex:1;}
+.prog-card-sub{font-size:11px;color:var(--t3);margin-top:2px;}
+.prog-card-body{padding:0 18px 16px;}
+.prog-ex{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);}
+.prog-ex:last-child{border-bottom:none;}
+.prog-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:6px;}
+.prog-ex-name{font-size:13px;font-weight:600;color:var(--txt);}
+.prog-ex-sets{font-size:11px;font-weight:700;margin-top:3px;}
+.prog-ex-note{font-size:11px;color:var(--t3);margin-top:3px;line-height:1.5;}
+.tip-block{background:rgba(255,214,10,0.07);border-left:3px solid var(--acc2);border-radius:0 10px 10px 0;padding:12px 14px;margin-top:8px;font-size:12px;color:rgba(255,255,255,0.75);line-height:1.6;}
+.week-banner{background:var(--s2);border-radius:var(--rad);padding:18px;margin:0 18px 16px;border-left:4px solid var(--acc);}
+.week-banner-title{font-family:'Oswald',sans-serif;font-size:1.3rem;font-weight:600;margin-bottom:4px;}
+.week-banner-sub{font-size:11px;color:var(--t2);}
+
+/* WORKOUT PAGE */
+.wo-tabs{display:flex;gap:0;background:var(--s2);border-radius:var(--rad);padding:4px;margin:0 18px 16px;}
+.wo-tab{flex:1;padding:9px 6px;border:none;background:transparent;color:var(--t3);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;cursor:pointer;border-radius:10px;transition:all 0.2s;-webkit-tap-highlight-color:transparent;text-align:center;}
+.wo-tab.on{background:var(--s3);color:var(--txt);}
+.wo-header{padding:0 18px 16px;}
+.wo-title{font-family:'Oswald',sans-serif;font-size:1.5rem;font-weight:700;margin-bottom:4px;}
+.wo-goal{font-size:11px;color:var(--t3);margin-bottom:12px;}
+.progress-bar-wrap{background:var(--s3);border-radius:4px;height:4px;margin-bottom:6px;}
+.progress-bar-fill{height:100%;border-radius:4px;background:var(--acc);transition:width 0.4s;}
+.progress-count{font-size:10px;color:var(--t3);text-align:right;}
+.tip-green{background:rgba(52,199,89,0.08);border-left:3px solid var(--acc3);border-radius:0 10px 10px 0;padding:10px 13px;font-size:11px;color:rgba(255,255,255,0.7);line-height:1.6;margin-bottom:12px;}
+.tip-yellow{background:rgba(255,214,10,0.06);border-left:3px solid var(--acc2);border-radius:0 10px 10px 0;padding:10px 13px;font-size:11px;color:rgba(255,255,255,0.7);line-height:1.6;margin-bottom:12px;}
+.ex-card{background:var(--s2);border-radius:var(--rad);padding:16px 18px;margin-bottom:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.2s;position:relative;overflow:hidden;}
+.ex-card.done{opacity:0.55;}
+.ex-card.done::after{content:'';position:absolute;inset:0;border-radius:var(--rad);border:2px solid var(--acc3);pointer-events:none;}
+.ex-card-top{display:flex;align-items:flex-start;gap:14px;}
+.ex-check{width:26px;height:26px;border-radius:8px;border:2px solid var(--s3);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all 0.2s;background:var(--s3);}
+.ex-card.done .ex-check{background:var(--acc3);border-color:var(--acc3);}
+.ex-num{font-size:9px;font-weight:700;color:var(--t3);letter-spacing:1px;}
+.ex-name{font-size:14px;font-weight:700;color:var(--txt);line-height:1.3;}
+.ex-name-sub{font-size:11px;color:var(--t3);margin-top:2px;}
+.ex-sets-badge{display:inline-block;background:var(--s3);border-radius:20px;padding:4px 11px;font-size:11px;font-weight:700;margin-top:8px;}
+.ex-note{font-size:11px;color:var(--t3);margin-top:6px;line-height:1.5;}
+.rest-btns{display:flex;gap:6px;margin-top:10px;}
+.rest-btn{flex:1;padding:7px;background:var(--s3);border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;color:var(--t2);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.rest-btn:active{background:var(--acc);color:#fff;}
+
+/* PROGRESS PAGE */
+.weight-hero{background:var(--s2);border-radius:20px;padding:22px;margin-bottom:14px;text-align:center;}
+.weight-big{font-family:'Oswald',sans-serif;font-size:3.5rem;font-weight:700;line-height:1;color:var(--acc);}
+.weight-unit{font-size:1rem;color:var(--t3);font-family:'DM Sans',sans-serif;}
+.goal-bar{margin:16px 0 8px;}
+.goal-bar-track{background:var(--s3);border-radius:4px;height:8px;overflow:hidden;}
+.goal-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width 0.6s;}
+.meas-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.meas-box{background:var(--s2);border-radius:12px;padding:14px;text-align:center;}
+.meas-val{font-family:'Oswald',sans-serif;font-size:1.5rem;font-weight:600;color:var(--txt);}
+.meas-lbl{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);margin-top:4px;}
+.meas-chg{font-size:10px;font-weight:700;margin-top:4px;}
+.chg-good{color:var(--acc3);}
+.chg-bad{color:#FF4D4D;}
+.chg-none{color:var(--t3);}
+.input-group{margin-bottom:12px;}
+.input-lbl{font-size:11px;font-weight:600;color:var(--t2);margin-bottom:6px;display:block;}
+.inp{width:100%;padding:12px 14px;background:var(--s3);border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--txt);outline:none;transition:border-color 0.2s;}
+.inp:focus{border-color:var(--acc);}
+.btn-save{width:100%;padding:14px;background:var(--acc);color:#fff;border:none;border-radius:12px;font-family:'Oswald',sans-serif;font-size:15px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-top:6px;}
+.acc-section{background:var(--s2);border-radius:var(--rad);margin-bottom:10px;overflow:hidden;}
+.acc-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.acc-hdr-lft{display:flex;align-items:center;gap:12px;}
+.acc-ttl{font-size:13px;font-weight:700;color:var(--txt);}
+.acc-sub{font-size:11px;color:var(--t3);margin-top:2px;}
+.acc-body{padding:0 18px 16px;border-top:1px solid var(--border);}
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-anim{animation:fadeIn 0.25s ease}
+@keyframes checkPop{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+.check-pop{animation:checkPop 0.25s ease}
+</style>
+</head>
+<body>
+<div id="timer-bar" class="timer-bar hidden">
+  <div class="timer-inner">
+    <div>
+      <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.7);margin-bottom:1px">REST</div>
+      <div id="timer-secs" class="timer-secs">45</div>
+    </div>
+    <div class="timer-lbl" id="timer-lbl">Rest period</div>
+    <button class="timer-skip" onclick="skipTimer()">Skip ›</button>
+  </div>
+  <div class="timer-prog"><div id="timer-fill" class="timer-fill" style="width:100%"></div></div>
+</div>
+
+<div id="root"></div>
+
+<nav class="bnav">
+  <button class="bnav-btn on" id="nav-today" onclick="nav('today')"><span class="bnav-ico">🏠</span><span class="bnav-lbl">Today</span></button>
+  <button class="bnav-btn" id="nav-program" onclick="nav('program')"><span class="bnav-ico">📅</span><span class="bnav-lbl">Program</span></button>
+  <button class="bnav-btn" id="nav-workout" onclick="nav('workout')"><span class="bnav-ico">💪</span><span class="bnav-lbl">Workout</span></button>
+  <button class="bnav-btn" id="nav-progress" onclick="nav('progress')"><span class="bnav-ico">📏</span><span class="bnav-lbl">Progress</span></button>
+</nav>
+
+<script>
+/* ═══════════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════════ */
+const WORKOUTS = {
+  glutes:{
+    id:'glutes', name:'Glutes + Legs', emoji:'🪐', color:'var(--glute)',
+    day:'Saturday', duration:'55–65 min',
+    goal:'Firm glutes · tighter thighs · fix the jiggle',
+    warmup:'Treadmill walk 5–7 min · Leg swings + hip circles 1–2 min',
+    tip:'Push from HEELS not toes → glutes fire more. Slow every rep — no bouncing. High reps, light weight = tone not bulk.',
+    exercises:[
+      {n:'Hip Thrust',d:'Machine or Barbell',s:'4 × 20',note:'Light–moderate weight. Hold squeeze at top for 1 sec.'},
+      {n:'Glute Kickback Machine',d:'',s:'4 × 20 per leg',note:'Full leg extension. No swinging. Feel the glute.'},
+      {n:'Cable Glute Side Kick',d:'Ankle attachment',s:'3 × 15 per leg',note:'Kick to the side → round outer glutes. Slow.'},
+      {n:'Hip Abduction Machine',d:'Sitting, open legs',s:'4 × 20',note:'⭐ KEY for thigh tightening. Slow outward squeeze. No bounce.'},
+      {n:'Bulgarian Split Squat',d:'Optional',s:'3 × 12 per leg',note:'Bodyweight or 2–3 kg dumbbells. One foot on bench.'},
+      {n:'Leg Extension Machine',d:'',s:'3 × 15–20',note:'Light weight. Stop at 90% — never lock knees.'},
+      {n:'Stairmaster / Stairs',d:'Cardio finisher',s:'10–15 min',note:'Full foot on step. Push from heel. Medium pace.'},
+    ],
+    cooldown:'Stretch quads, hamstrings, glutes, hip flexors — 5–7 min'
+  },
+  back:{
+    id:'back', name:'Back + Shoulders', emoji:'📓', color:'var(--back)',
+    day:'Monday', duration:'55–65 min',
+    goal:'Stronger back · shaped shoulders · better posture',
+    warmup:'Treadmill, bike, or rowing machine 5–10 min easy pace',
+    tip:'Rest 45–60 sec between sets. Quality beats speed. Feel the squeeze every rep.',
+    exercises:[
+      {n:'Seated Row Machine',d:'Rudermaschine',s:'4 × 12',note:'Medium weight. Pull elbows back, squeeze shoulder blades together.'},
+      {n:'Lat Pulldown',d:'Wide grip',s:'4 × 12',note:'Pull to CHEST — never behind the neck.'},
+      {n:'Assisted Pull-ups',d:'Gravitron machine',s:'4 × 10–12',note:'Wide grip. Slow and controlled all the way.'},
+      {n:'Dumbbell Lateral Raise',d:'Side raise',s:'3 × 15',note:'3–4 kg. Raise to shoulder height. Strict, no swinging.'},
+      {n:'Cable Face Pull',d:'Rope attachment',s:'3 × 15',note:'Elbows high. Pull rope to face. Great for posture.'},
+      {n:'Shoulder Press Machine',d:'1× per week only',s:'2 × 10',note:'Controlled press and lower. Only once weekly.'},
+    ],
+    cooldown:'Stretch back, shoulders, chest, arms — 5–7 min'
+  },
+  arms:{
+    id:'arms', name:'Arms + Chest', emoji:'🏇', color:'var(--arms)',
+    day:'Thursday', duration:'50–60 min',
+    goal:'Chest lift · toned arms · flat core',
+    warmup:'Treadmill or cross trainer 7–10 min · Arm circles + shoulder rolls',
+    tip:'High reps, light–moderate weight. 15–25 kg on machines is perfect. Form builds the toned look.',
+    exercises:[
+      {n:'Chest Press Machine',d:'',s:'4 × 15–20',note:'Adjust handles to shoulder level. Push and control the return.'},
+      {n:'Cable Chest Fly',d:'Or dumbbell flat bench',s:'3 × 15',note:'Open wide and squeeze chest together like hugging.'},
+      {n:'Dumbbell Chest Press',d:'Lying flat',s:'3 × 10',note:'2–3 kg per hand. Full range of motion.'},
+      {n:'Cable Biceps Curls',d:'Or dumbbell curls',s:'3 × 15',note:'Slow curl up. Control the lower. Squeeze at top.'},
+      {n:'Cable Triceps Pushdown',d:'Rope or straight bar',s:'3 × 15–20',note:'Elbows locked near body. Full extension down.'},
+    ],
+    cooldown:'Stretch chest, triceps, biceps, shoulders — 5 min'
+  },
+  core:{
+    id:'core', name:'Core Finisher', emoji:'⏳', color:'var(--core)',
+    day:'Every session', duration:'~15 min',
+    goal:'Flat belly · tight waist · lower abs',
+    warmup:'Add this at the END of every Glutes, Back, or Arms session.',
+    tip:'Do this block after every gym session, no exceptions. This is what tightens the lower belly.',
+    exercises:[
+      {n:'Vacuum Exercise',d:'',s:'3 × 30 sec hold',note:'Tighten stomach inward, breathe small. Deep core activation.'},
+      {n:'Reverse Crunches',d:'On mat',s:'3 × 15',note:'Curl pelvis up toward chest — lower belly focus.'},
+      {n:'Leg Raises',d:'Mat or incline bench',s:'3 × 12–15',note:'Keep back flat. Do not swing legs.'},
+      {n:'Mountain Climbers',d:'Slow and controlled',s:'3 × 30–40 sec',note:'Burns fat + trains lower belly. Hips down.'},
+      {n:'Plank with Hip Dips',d:'',s:'3 × 20 dips',note:'Side waist + lower abs. Full plank, dip side to side.'},
+    ],
+    cooldown:'5 min full stretch'
+  }
+};
+
+const PROGRAM = {
+  1:{label:'Week 1',badge:'🌱 Ease In',sub:'Back after 7 months — form first, ego last',
+    tips:['⚠️ You will feel sore after session 1. Normal after 7 months. Push through.','🎯 Use 30–40% less weight than you think. Seriously.','💧 2L+ water daily. Helps prevent next-day soreness.','😴 Sleep 7–8h. Muscles rebuild at night, not in the gym.'],
+    mon:{ex:[{n:'Seated Row',s:'2×12',note:'Light. Learn the movement.'},
+             {n:'Lat Pulldown',s:'2×12',note:'Pull to chest. Controlled.'},
+             {n:'Dumbbell Lateral Raise',s:'2×15',note:'3 kg only. Strict form.'},
+             {n:'Cable Face Pull',s:'2×15',note:'Light. Elbows high.'},
+             {n:'Mini Core',s:'',note:'Vacuum ×2 · Reverse Crunches 2×10 · Leg Raises 2×10'}]},
+    thu:{ex:[{n:'Chest Press Machine',s:'3×15',note:'Very light. Get the movement pattern right.'},
+             {n:'Cable Biceps Curls',s:'2×15',note:'Slow curl. Feel the squeeze.'},
+             {n:'Cable Triceps Pushdown',s:'2×15',note:'Elbows locked. Light weight.'},
+             {n:'Mini Core',s:'',note:'Mountain Climbers 2×30s · Plank Hip Dips 2×15'}]},
+    sat:{ex:[{n:'Hip Thrust',s:'3×15',note:'Very light. Squeeze hard at top, hold 1 sec.'},
+             {n:'Glute Kickback Machine',s:'3×15/leg',note:'Full extension. No swinging.'},
+             {n:'Hip Abduction Machine',s:'3×15',note:'⭐ KEY for the jiggle. Slow squeeze outward.'},
+             {n:'Leg Extension Machine',s:'2×15',note:'Light. 90% extension.'},
+             {n:'Stairs',s:'',note:'8 min easy. Just get moving again.'}]}},
+  2:{label:'Week 2',badge:'📈 Building',sub:'More volume, body adapting, full sets begin',
+    tips:['📈 Weights feel easier than W1? Good. Add a little.','🦵 Leg soreness from Saturday is real. Walk it out on rest days.','💪 Squeeze the muscle. Not just moving the weight.','🌙 Rest days are part of the plan. Do not add extra gym.'],
+    mon:{ex:[{n:'Seated Row',s:'3×12',note:'Add small weight vs W1.'},
+             {n:'Lat Pulldown',s:'3×12',note:'Squeeze shoulder blades.'},
+             {n:'Assisted Pull-ups',s:'2×10',note:'First time. Wide grip. Controlled.'},
+             {n:'Dumbbell Lateral Raise',s:'3×15',note:'3–4 kg. No swinging.'},
+             {n:'Cable Face Pull',s:'2×15',note:'Light. Pull to face.'},
+             {n:'Core (full)',s:'',note:'Vacuum ×3 · Reverse Crunches 3×12 · Leg Raises 3×10 · Mountain Climbers 3×30s · Plank Hip Dips 3×15'}]},
+    thu:{ex:[{n:'Chest Press Machine',s:'3×15',note:'Slight weight increase vs W1.'},
+             {n:'Cable Chest Fly',s:'2×15',note:'Open + squeeze like hugging.'},
+             {n:'Cable Biceps Curls',s:'3×15',note:'Slow up, slow down.'},
+             {n:'Cable Triceps Pushdown',s:'3×15',note:'Full extension. Elbows locked.'},
+             {n:'Core',s:'',note:'Reverse Crunches 3×12 · Mountain Climbers 3×35s · Plank Hip Dips 3×15'}]},
+    sat:{ex:[{n:'Hip Thrust',s:'4×20',note:'Full 4 sets now. Light–moderate weight.'},
+             {n:'Glute Kickback Machine',s:'3×20/leg',note:'Full range.'},
+             {n:'Cable Glute Side Kick',s:'3×15/leg',note:'New this week. Side glute shape.'},
+             {n:'Hip Abduction Machine',s:'4×20',note:'Slow. Controlled. This fixes the jiggle.'},
+             {n:'Leg Extension Machine',s:'3×15',note:'Light. 90% only.'},
+             {n:'Stairs',s:'',note:'10–12 min medium pace. Push from heel.'}]}},
+  3:{label:'Week 3',badge:'💪 Standard',sub:'Full program — all exercises — challenge starts',
+    tips:['🔥 Metabolism more active now. You may feel hungrier. Normal.','📏 Take a waist + thigh measurement mid-week. First changes are there.','🏋️ Try 0.5–1 kg more on main lifts vs W2 if last reps felt easy.','🦵 Legs should feel noticeably tighter already.'],
+    mon:{ex:[{n:'Seated Row',s:'4×12',note:'Challenging weight. Last 2 reps should be hard.'},
+             {n:'Lat Pulldown',s:'4×12',note:'Heavier than W2 if ready.'},
+             {n:'Assisted Pull-ups',s:'4×10–12',note:'Try reducing assistance slightly.'},
+             {n:'Dumbbell Lateral Raise',s:'3×15',note:'3–4 kg. Strict.'},
+             {n:'Cable Face Pull',s:'3×15',note:'Elbows HIGH. Rear delts.'},
+             {n:'Shoulder Press',s:'2×10',note:'First time this week. 1× per week only.'},
+             {n:'Full Core',s:'',note:'All 5 exercises. Full sets.'}]},
+    thu:{ex:[{n:'Chest Press Machine',s:'4×15–20',note:'Full 4 sets. Focus on control.'},
+             {n:'Cable Chest Fly',s:'3×15',note:'Open wide. Squeeze like hugging.'},
+             {n:'Dumbbell Chest Press',s:'3×10',note:'2–3 kg. Lying flat. Full range.'},
+             {n:'Cable Biceps Curls',s:'3×15',note:'Squeeze at top. Slow lower.'},
+             {n:'Cable Triceps Pushdown',s:'3×15–20',note:'Rope or bar. Lock those elbows.'},
+             {n:'Full Core',s:'',note:'All 5 exercises.'}]},
+    sat:{ex:[{n:'Hip Thrust',s:'4×20',note:'Moderate weight. 1-sec hold at top.'},
+             {n:'Glute Kickback Machine',s:'4×20/leg',note:'Slow down phase.'},
+             {n:'Cable Glute Side Kick',s:'3×15/leg',note:'Add tiny weight vs W2.'},
+             {n:'Hip Abduction Machine',s:'4×20',note:'SLOW squeeze. No bounce.'},
+             {n:'Bulgarian Split Squat',s:'3×12/leg',note:'⭐ New this week! Bodyweight first.'},
+             {n:'Leg Extension Machine',s:'3×15–20',note:'Light always.'},
+             {n:'Stairmaster',s:'',note:'10–15 min. Medium–high intensity.'}]}},
+  4:{label:'Week 4',badge:'⚡ Push',sub:'Maximum intensity — end of month strong',
+    tips:['📏 TAKE FULL MEASUREMENTS this weekend and compare to start!','⚡ Hardest week of the month. You have earned it.','🎯 After W4: repeat the 4-week cycle. Same structure, slightly heavier.','💪 Add 30-min walk on rest days from W4 onward for extra fat burn.'],
+    mon:{ex:[{n:'Seated Row',s:'4×12',note:'Challenge weight. Last 2 reps should be tough.'},
+             {n:'Lat Pulldown',s:'4×12',note:'Heavier than W3. Control still first.'},
+             {n:'Assisted Pull-ups',s:'4×10–12',note:'Reduce assistance. 10 clean reps?'},
+             {n:'Dumbbell Lateral Raise',s:'3×15',note:'Try 4 kg if 3 was easy.'},
+             {n:'Cable Face Pull',s:'3×15',note:'Increase weight slightly.'},
+             {n:'Shoulder Press',s:'2×10',note:'Challenge set.'},
+             {n:'Full Core',s:'',note:'All 5. Push the plank holds longer.'}]},
+    thu:{ex:[{n:'Chest Press Machine',s:'4×15–20',note:'Heaviest chest press yet. Still controlled.'},
+             {n:'Cable Chest Fly',s:'3×15',note:'Deep stretch at open. Hard squeeze.'},
+             {n:'Dumbbell Chest Press',s:'3×12',note:'Try 3 kg this week.'},
+             {n:'Cable Biceps Curls',s:'3×15',note:'Add weight if previous weeks felt easy.'},
+             {n:'Cable Triceps Pushdown',s:'3×15–20',note:'Try heavier. Full extension.'},
+             {n:'Full Core',s:'',note:'All 5. Make it burn. Final week!'}]},
+    sat:{ex:[{n:'Hip Thrust',s:'4×20',note:'Heaviest hip thrust of the month. Squeeze HARD.'},
+             {n:'Glute Kickback Machine',s:'4×20/leg',note:'Add small weight if possible.'},
+             {n:'Cable Glute Side Kick',s:'3×15/leg',note:'Add weight. Round those side glutes.'},
+             {n:'Hip Abduction Machine',s:'4×20',note:'Heavier than W3. Slow and deliberate.'},
+             {n:'Bulgarian Split Squat',s:'3×12/leg',note:'Add 3 kg dumbbells.'},
+             {n:'Leg Extension Machine',s:'3×20',note:'High reps for ultimate tone.'},
+             {n:'Stairmaster',s:'',note:'Full 15 min. Final push of Month 1 🏆'}]}},
+};
+
+const WEEK_SCHEDULE = [
+  {dow:0,label:'Sunday',gym:null,type:'rest'},
+  {dow:1,label:'Monday',gym:'back',type:'gym'},
+  {dow:2,label:'Tuesday',gym:null,type:'rest'},
+  {dow:3,label:'Wednesday',gym:null,type:'rest'},
+  {dow:4,label:'Thursday',gym:'arms',type:'gym'},
+  {dow:5,label:'Friday',gym:null,type:'rest'},
+  {dow:6,label:'Saturday',gym:'glutes',type:'gym'},
+];
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+let page = 'today';
+let woTab = 'glutes';
+let progWeek = 1;
+let progDay = 'sat';
+let openAcc = {};
+
+// Persistent state
+function ls(k,def){try{const v=localStorage.getItem(k);return v!==null?JSON.parse(v):def;}catch(e){return def;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+
+let checked = ls('mfit_checked', {});
+let startMeas = ls('mfit_start', {date:'2026-05',weight:67.5,bust:85,underbust:76,waist:72,belly:80,hips:106,thigh:56,arm:28,shoulder:45});
+let curMeas = ls('mfit_current', {...startMeas});
+
+// REST TIMER
+let timerInterval = null;
+let timerTotal = 0;
+let timerLeft = 0;
+
+function startTimer(secs){
+  if(timerInterval) clearInterval(timerInterval);
+  timerTotal = secs;
+  timerLeft = secs;
+  const bar = document.getElementById('timer-bar');
+  const secsEl = document.getElementById('timer-secs');
+  const fillEl = document.getElementById('timer-fill');
+  const lblEl = document.getElementById('timer-lbl');
+  bar.classList.remove('hidden');
+  secsEl.textContent = timerLeft;
+  fillEl.style.width = '100%';
+  lblEl.textContent = secs + ' sec rest — breathe';
+  timerInterval = setInterval(()=>{
+    timerLeft--;
+    secsEl.textContent = timerLeft;
+    fillEl.style.width = (timerLeft/timerTotal*100)+'%';
+    if(timerLeft<=0){
+      clearInterval(timerInterval);
+      timerInterval=null;
+      bar.classList.add('hidden');
+    }
+  },1000);
+}
+function skipTimer(){
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+  document.getElementById('timer-bar').classList.add('hidden');
+}
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════ */
+function nav(p){
+  page=p;
+  document.querySelectorAll('.bnav-btn').forEach((b,i)=>{
+    const names=['today','program','workout','progress'];
+    b.classList.toggle('on',names[i]===p);
+  });
+  render();
+  document.getElementById('root').scrollTop=0;
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER ROUTER
+═══════════════════════════════════════════════ */
+function render(){
+  const root = document.getElementById('root');
+  root.innerHTML = '<div class="page-anim">' + {
+    today:renderToday, program:renderProgram, workout:renderWorkout, progress:renderProgress
+  }[page]() + '</div>';
+}
+
+/* ═══════════════════════════════════════════════
+   TODAY PAGE
+═══════════════════════════════════════════════ */
+function renderToday(){
+  const today = new Date();
+  const dow = today.getDay();
+  const dayInfo = WEEK_SCHEDULE[dow];
+  const isGymDay = !!dayInfo.gym;
+  const wo = isGymDay ? WORKOUTS[dayInfo.gym] : null;
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dateStr = `${days[dow]}, ${today.getDate()} ${months[today.getMonth()]}`;
+  const gymColor = wo ? wo.color : 'var(--t3)';
+
+  let h = `<div class="wrap" style="padding-top:24px">`;
+
+  // Date + greeting
+  h+=`<div style="font-size:11px;color:var(--t3);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">${dateStr}</div>`;
+  h+=`<div style="font-family:'Oswald',sans-serif;font-size:2rem;font-weight:700;margin-bottom:20px">Good ${today.getHours()<12?'Morning':'Afternoon'}, <span style="color:var(--acc)">Marim</span> 🔥</div>`;
+
+  // Today's workout hero
+  if(isGymDay && wo){
+    h+=`<div class="hero-card" style="border-left:3px solid ${wo.color}">
+      <div class="hero-day-badge">💪 Gym Day</div>
+      <div class="hero-wod">${wo.emoji} ${wo.name}</div>
+      <div class="hero-meta">${wo.day} · ${wo.duration} · ${wo.goal}</div>
+      <button class="btn-primary" onclick="goWorkout('${wo.id}')">Start Workout →</button>
+    </div>`;
+  } else {
+    // Find next gym day
+    let nextGym = null;
+    for(let i=1;i<=7;i++){
+      const nd = WEEK_SCHEDULE[(dow+i)%7];
+      if(nd.gym){nextGym=nd;break;}
+    }
+    h+=`<div class="hero-card">
+      <div class="hero-day-badge" style="background:rgba(255,255,255,0.05);border-color:var(--border);color:var(--t2)">😴 Rest Day</div>
+      <div class="hero-wod">Recovery Mode</div>
+      <div class="hero-meta">Your muscles grow during rest — not during training. Protect this day.<br><span style="color:var(--acc)">Next: ${nextGym?nextGym.label+' · '+WORKOUTS[nextGym.gym].name:'—'}</span></div>
+      <button class="btn-outline" onclick="nav('workout')">View Workouts</button>
+    </div>`;
+  }
+
+  // Stats row
+  const weightLeft = Math.max(0,(curMeas.weight-63)).toFixed(1);
+  const weeksDone = ls('mfit_sessions_done', 0);
+  h+=`<div class="stats-row">
+    <div class="stat-box"><div class="stat-num">${curMeas.weight}</div><div class="stat-lbl">Weight kg</div></div>
+    <div class="stat-box"><div class="stat-num">${weightLeft}</div><div class="stat-lbl">To Goal</div></div>
+    <div class="stat-box"><div class="stat-num">${weeksDone}</div><div class="stat-lbl">Sessions</div></div>
+  </div>`;
+
+  // Week view
+  h+=`<span class="section-label">This Week</span>`;
+  h+=`<div class="card" style="padding:14px 18px">`;
+  WEEK_SCHEDULE.forEach((d,i)=>{
+    const isToday = i===dow;
+    const wo2 = d.gym ? WORKOUTS[d.gym] : null;
+    h+=`<div class="schedule-row" style="${isToday?'opacity:1':'opacity:0.55'}">
+      <div class="sched-ico" style="background:${wo2?wo2.color+'22':'var(--s3)'}">
+        <span>${wo2?wo2.emoji:'—'}</span>
+      </div>
+      <div style="flex:1">
+        <div class="sched-day" style="${isToday?'color:var(--acc)':''}">${d.label}${isToday?' <span style="font-size:9px;background:var(--acc);color:#fff;padding:2px 7px;border-radius:20px;font-weight:700">TODAY</span>':''}</div>
+        <div class="sched-type">${wo2?wo2.name:'Rest'}</div>
+      </div>
+      ${wo2?`<span class="gym-tag" style="background:${wo2.color}22;color:${wo2.color}">GYM</span>`:`<span class="rest-tag">REST</span>`}
+    </div>`;
+  });
+  h+=`</div>`;
+  h+=`</div>`;
+  return h;
+}
+
+function goWorkout(id){
+  woTab=id;
+  nav('workout');
+}
+
+/* ═══════════════════════════════════════════════
+   PROGRAM PAGE
+═══════════════════════════════════════════════ */
+function renderProgram(){
+  const wk = PROGRAM[progWeek];
+  const dayColors = {mon:'var(--back)',thu:'var(--arms)',sat:'var(--glute)'};
+  const dayEmojis = {mon:'📓',thu:'🏇',sat:'🪐'};
+  const dayLabels = {mon:'Monday · Back + Shoulders',thu:'Thursday · Arms + Chest',sat:'Saturday · Glutes + Legs'};
+
+  let h=`<div style="padding-top:env(safe-area-inset-top)">`;
+
+  // Header
+  h+=`<div style="padding:28px 18px 16px">
+    <div style="font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--t3);margin-bottom:6px">MAY 2026 · MONTH 1</div>
+    <div class="page-title">4-Week <span style="color:var(--acc)">Program</span></div>
+    <div class="page-sub">Progressive overload · 3 sessions/week · After 7 months away</div>
+  </div>`;
+
+  // Week tabs
+  h+=`<div class="wk-tabs">`;
+  [1,2,3,4].forEach(w=>{
+    h+=`<button class="wk-tab${progWeek===w?' on':''}" onclick="setPW(${w})">${PROGRAM[w].badge}</button>`;
+  });
+  h+=`</div>`;
+
+  // Week banner
+  h+=`<div class="week-banner">
+    <div class="week-banner-title">${wk.label}: ${wk.sub}</div>
+  </div>`;
+
+  // Day cards
+  ['mon','thu','sat'].forEach(dk=>{
+    const day = wk[dk];
+    const isOpen = progDay===dk;
+    const c = dayColors[dk];
+    h+=`<div class="prog-card" style="margin:0 18px 10px">
+      <div class="prog-card-hdr" onclick="setPD('${dk}')">
+        <div class="prog-card-ico" style="background:${c}22"><span>${dayEmojis[dk]}</span></div>
+        <div style="flex:1">
+          <div class="prog-card-ttl">${dayLabels[dk]}</div>
+          <div class="prog-card-sub">${day.ex.length} exercises this week</div>
+        </div>
+        <span style="color:var(--t3);font-size:16px">${isOpen?'▲':'▼'}</span>
+      </div>`;
+    if(isOpen){
+      h+=`<div class="prog-card-body">`;
+      day.ex.forEach((ex,i)=>{
+        h+=`<div class="prog-ex">
+          <div class="prog-dot" style="background:${c}"></div>
+          <div style="flex:1">
+            <div class="prog-ex-name">${ex.n}</div>
+            ${ex.s?`<div class="prog-ex-sets" style="color:${c}">${ex.s}</div>`:''}
+            <div class="prog-ex-note">${ex.note}</div>
+          </div>
+        </div>`;
+      });
+      h+=`</div>`;
+    }
+    h+=`</div>`;
+  });
+
+  // Tips
+  h+=`<div style="padding:8px 18px 20px">
+    <span class="section-label">Week ${progWeek} Coach Notes</span>`;
+  wk.tips.forEach(t=>{
+    h+=`<div class="tip-block">${t}</div>`;
+  });
+  h+=`</div></div>`;
+  return h;
+}
+
+/* ═══════════════════════════════════════════════
+   WORKOUT PAGE
+═══════════════════════════════════════════════ */
+function renderWorkout(){
+  const wo = WORKOUTS[woTab];
+  const doneKey = 'wo_'+woTab;
+  const doneSet = checked[doneKey] || {};
+  const total = wo.exercises.length;
+  const done = Object.values(doneSet).filter(Boolean).length;
+  const pct = Math.round(done/total*100);
+
+  let h = `<div style="padding-top:env(safe-area-inset-top)">`;
+
+  // Page header
+  h+=`<div style="padding:28px 18px 0">
+    <div style="font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--t3);margin-bottom:6px">WORKOUT GUIDE</div>
+    <div class="page-title">${wo.emoji} ${wo.name}</div>
+    <div class="page-sub">${wo.day} · ${wo.duration} · ${wo.goal}</div>
+  </div>`;
+
+  // Tabs
+  h+=`<div class="wo-tabs" style="margin-top:16px">`;
+  Object.values(WORKOUTS).forEach(w=>{
+    h+=`<button class="wo-tab${woTab===w.id?' on':''}" onclick="setWT('${w.id}')" style="${woTab===w.id?'border-bottom:2px solid '+w.color:''}">${w.emoji}</button>`;
+  });
+  h+=`</div>`;
+
+  // Progress bar
+  h+=`<div class="wo-header">
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%;background:${wo.color}"></div></div>
+    <div class="progress-count" style="color:${wo.color}">${done}/${total} done · ${pct}%</div>
+  </div>`;
+
+  // Warm-up & tips
+  h+=`<div style="padding:0 18px">
+    <div class="tip-green"><strong>Warm-up:</strong> ${wo.warmup}</div>
+    <div class="tip-yellow"><strong>Coach:</strong> ${wo.tip}</div>`;
+
+  // Exercises
+  h+=`<span class="section-label">Exercises</span>`;
+  wo.exercises.forEach((ex,i)=>{
+    const isDone = !!doneSet[i];
+    h+=`<div class="ex-card${isDone?' done':''}" onclick="toggleEx('${woTab}',${i})">
+      <div class="ex-card-top">
+        <div class="ex-check" id="chk_${woTab}_${i}">${isDone?'✓':''}</div>
+        <div style="flex:1">
+          <div style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:${wo.color};margin-bottom:3px">EX ${String(i+1).padStart(2,'0')}</div>
+          <div class="ex-name">${ex.n}${ex.d?` <span style="font-size:11px;font-weight:400;color:var(--t3)">${ex.d}</span>`:''}</div>
+          <div class="ex-sets-badge" style="color:${wo.color}">${ex.s}</div>
+          <div class="ex-note">${ex.note}</div>
+        </div>
+      </div>
+      <div class="rest-btns" onclick="event.stopPropagation()">
+        <button class="rest-btn" onclick="startTimer(30)">⏱ 30s</button>
+        <button class="rest-btn" onclick="startTimer(45)">⏱ 45s</button>
+        <button class="rest-btn" onclick="startTimer(60)">⏱ 60s</button>
+      </div>
+    </div>`;
+  });
+
+  // Cooldown
+  h+=`<div class="tip-green" style="margin-top:4px"><strong>Cool-down:</strong> ${wo.cooldown}</div>`;
+
+  // Reset button
+  if(done>0){
+    h+=`<button onclick="resetWo('${woTab}')" style="width:100%;padding:12px;background:transparent;color:var(--t3);border:1px solid var(--border);border-radius:12px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px">Reset Checklist</button>`;
+  }
+
+  h+=`</div></div>`;
+  return h;
+}
+
+function toggleEx(woId, idx){
+  if(!checked['wo_'+woId]) checked['wo_'+woId]={};
+  checked['wo_'+woId][idx] = !checked['wo_'+woId][idx];
+  // Log session
+  const allDone = Object.values(checked['wo_'+woId]).filter(Boolean).length;
+  if(allDone===1){
+    const s = ls('mfit_sessions_done',0);
+    lsSet('mfit_sessions_done', s+1);
+  }
+  lsSet('mfit_checked', checked);
+  render();
+}
+
+function resetWo(id){
+  checked['wo_'+id]={};
+  lsSet('mfit_checked',checked);
+  render();
+}
+
+/* ═══════════════════════════════════════════════
+   PROGRESS PAGE
+═══════════════════════════════════════════════ */
+function renderProgress(){
+  const start = startMeas;
+  const cur = curMeas;
+  const wLeft = Math.max(0,(cur.weight-63)/0.4).toFixed(0);
+  const pct = Math.min(100, Math.max(0, (start.weight-cur.weight)/(start.weight-63)*100));
+
+  const metrics = [
+    {k:'waist',l:'Waist',goal:'down'},
+    {k:'belly',l:'Lower Belly',goal:'down'},
+    {k:'hips',l:'Hips',goal:'same'},
+    {k:'thigh',l:'Thigh',goal:'down'},
+    {k:'arm',l:'Arm',goal:'down'},
+    {k:'bust',l:'Bust',goal:'same'},
+    {k:'underbust',l:'Underbust',goal:'same'},
+    {k:'shoulder',l:'Shoulders',goal:'same'},
+  ];
+
+  let h=`<div style="padding-top:env(safe-area-inset-top)">`;
+
+  // Header
+  h+=`<div style="padding:28px 18px 20px">
+    <div style="font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--t3);margin-bottom:6px">BODY TRACKING</div>
+    <div class="page-title">Your <span style="color:var(--acc)">Progress</span></div>
+    <div class="page-sub">Start: May 2026 · Update monthly · Measure after W4</div>
+  </div>`;
+
+  h+=`<div style="padding:0 18px">`;
+
+  // Weight hero
+  h+=`<div class="weight-hero">
+    <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--t3);margin-bottom:8px">CURRENT WEIGHT</div>
+    <div class="weight-big">${cur.weight} <span class="weight-unit">kg</span></div>
+    <div style="font-size:11px;color:var(--t3);margin-top:6px">Goal: <span style="color:var(--acc2);font-weight:700">63 kg</span> · Start: ${start.weight} kg · Left: <span style="color:var(--acc);font-weight:700">${Math.max(0,cur.weight-63).toFixed(1)} kg</span></div>
+    <div class="goal-bar">
+      <div class="goal-bar-track"><div class="goal-bar-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--t3)"><span>${start.weight} kg</span><span>~${wLeft} weeks left</span><span>63 kg</span></div>
+  </div>`;
+
+  // Measurements grid
+  h+=`<span class="section-label">Body Measurements</span>`;
+  h+=`<div class="meas-grid">`;
+  metrics.forEach(m=>{
+    const s = start[m.k]||0;
+    const c = cur[m.k]||s;
+    const diff = +(c-s).toFixed(1);
+    const isGood = m.goal==='down'?diff<=0:(Math.abs(diff)<=1);
+    const cls = diff===0?'chg-none':(isGood?'chg-good':'chg-bad');
+    const sign = diff>0?'+':'';
+    h+=`<div class="meas-box">
+      <div class="meas-val">${c}</div>
+      <div class="meas-lbl">${m.l}</div>
+      <div class="meas-chg ${cls}">${diff===0?'No change':sign+diff+' cm'}</div>
+    </div>`;
+  });
+  h+=`</div>`;
+
+  // Update measurements form
+  h+=`<div class="acc-section">
+    <div class="acc-hdr" onclick="toggleA('measEdit')">
+      <div class="acc-hdr-lft">
+        <span style="font-size:20px">✏️</span>
+        <div><div class="acc-ttl">Update Measurements</div><div class="acc-sub">Tap to log new numbers</div></div>
+      </div>
+      <span style="color:var(--t3)">${openAcc.measEdit?'▲':'▼'}</span>
+    </div>`;
+  if(openAcc.measEdit){
+    h+=`<div class="acc-body" style="padding-top:14px">
+      <div style="font-size:11px;color:var(--t3);margin-bottom:16px">Update after completing Week 4 to see your monthly progress.</div>`;
+    h+=`<div class="input-group"><label class="input-lbl">Weight (kg)</label><input class="inp" id="f_weight" type="number" step="0.1" value="${cur.weight}" placeholder="e.g. 66.5"></div>`;
+    metrics.forEach(m=>{
+      h+=`<div class="input-group"><label class="input-lbl">${m.l} (cm)</label><input class="inp" id="f_${m.k}" type="number" step="0.1" value="${cur[m.k]||''}" placeholder="${start[m.k]}"></div>`;
+    });
+    h+=`<button class="btn-save" onclick="saveMeas()">Save 💾</button></div>`;
+  }
+  h+=`</div>`;
+
+  // Timeline card
+  h+=`<div class="card" style="margin-top:4px">
+    <span class="section-label">Estimated Timeline</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+      <div style="background:var(--s3);border-radius:10px;padding:14px;text-align:center">
+        <div style="font-family:'Oswald',sans-serif;font-size:1.8rem;color:var(--acc)">${wLeft}</div>
+        <div style="font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);margin-top:4px">Weeks to 63kg</div>
+        <div style="font-size:9px;color:var(--t3);margin-top:2px">at 0.4 kg/week</div>
+      </div>
+      <div style="background:var(--s3);border-radius:10px;padding:14px;text-align:center">
+        <div style="font-family:'Oswald',sans-serif;font-size:1.8rem;color:var(--acc2)">${Math.max(0,cur.weight-63).toFixed(1)}</div>
+        <div style="font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);margin-top:4px">kg remaining</div>
+        <div style="font-size:9px;color:var(--t3);margin-top:2px">from current</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;font-size:11px;color:var(--t2);line-height:1.7">
+      📏 Measure every <strong>4 weeks</strong>, not weekly. Weight fluctuates daily — centimeters are honest. Waist and thigh will change first.
+    </div>
+  </div>`;
+
+  h+=`</div></div>`;
+  return h;
+}
+
+function saveMeas(){
+  const metrics = ['weight','waist','belly','hips','thigh','arm','bust','underbust','shoulder'];
+  const newData = {};
+  metrics.forEach(k=>{
+    const el = document.getElementById('f_'+k);
+    if(el && el.value!=='') newData[k] = parseFloat(el.value);
+  });
+  curMeas = {...curMeas, ...newData};
+  lsSet('mfit_current', curMeas);
+  openAcc.measEdit = false;
+  render();
+}
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════ */
+function setWT(t){woTab=t;openAcc={};render();}
+function setPW(w){progWeek=w;render();}
+function setPD(d){progDay=progDay===d?null:d;render();}
+function toggleA(k){openAcc[k]=!openAcc[k];render();}
+
+// Init
+render();
+</script>
+</body>
+</html>
